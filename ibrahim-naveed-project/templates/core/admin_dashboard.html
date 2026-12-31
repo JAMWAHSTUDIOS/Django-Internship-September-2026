@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">Platform admin dashboard</h1>
+    <p class="text-muted small mb-0">Platform metrics and company verification queue.</p>
+  </div>
+  <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary btn-sm">Open Django admin</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 p-md-4">
+      <div class="text-muted small mb-1">Total users</div>
+      <div class="ht-stat-value">{{ stats.total_users }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 p-md-4">
+      <div class="text-muted small mb-1">Companies ({{ stats.verified_companies }} verified)</div>
+      <div class="ht-stat-value">{{ stats.total_companies }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 p-md-4">
+      <div class="text-muted small mb-1">Total jobs</div>
+      <div class="ht-stat-value">{{ stats.total_jobs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card p-3 p-md-4">
+      <div class="text-muted small mb-1">Total applications</div>
+      <div class="ht-stat-value">{{ stats.total_applications }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card p-4 h-100">
+      <h2 class="h6 fw-semibold mb-3">Users by role</h2>
+      <canvas id="adminUsersChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4 h-100">
+      <h2 class="h6 fw-semibold mb-3">Jobs by status</h2>
+      <canvas id="adminJobsChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4 h-100">
+      <h2 class="h6 fw-semibold mb-3">Applications by status</h2>
+      <canvas id="adminAppsChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card p-4 mb-4">
+  <h2 class="h5 fw-semibold mb-3">Pending company verification</h2>
+  {% if unverified_companies %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Company</th>
+            <th>Owner</th>
+            <th>Industry</th>
+            <th>Location</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for company in unverified_companies %}
+            <tr>
+              <td><a href="{% url 'core:company_detail' company.slug %}" class="fw-medium text-decoration-none text-dark">{{ company.name }}</a></td>
+              <td class="small text-muted">{{ company.owner.username }}</td>
+              <td class="small">{{ company.industry }}</td>
+              <td class="small">{{ company.location }}</td>
+              <td class="text-end">
+                <form method="post" data-disable-on-submit>
+                  {% csrf_token %}
+                  <input type="hidden" name="company_id" value="{{ company.pk }}">
+                  <input type="hidden" name="action" value="verify">
+                  <button type="submit" class="btn btn-primary btn-sm">Verify</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small text-muted mb-0">All registered companies are verified.</p>
+  {% endif %}
+</div>
+
+{% if verified_companies %}
+<div class="card p-4">
+  <h2 class="h5 fw-semibold mb-3">Verified companies</h2>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Company</th>
+          <th>Owner</th>
+          <th>Location</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for company in verified_companies %}
+          <tr>
+            <td><a href="{% url 'core:company_detail' company.slug %}" class="fw-medium text-decoration-none text-dark">{{ company.name }}</a></td>
+            <td class="small text-muted">{{ company.owner.username }}</td>
+            <td class="small">{{ company.location }}</td>
+            <td class="text-end">
+              <form method="post" data-disable-on-submit>
+                {% csrf_token %}
+                <input type="hidden" name="company_id" value="{{ company.pk }}">
+                <input type="hidden" name="action" value="unverify">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Unverify</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{{ chart_data|json_script:"adminChartData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const dataEl = document.getElementById('adminChartData');
+  if (!dataEl) return;
+  const chartData = JSON.parse(dataEl.textContent);
+
+  new Chart(document.getElementById('adminUsersChart'), {
+    type: 'doughnut',
+    data: {
+      labels: chartData.user_labels,
+      datasets: [{ data: chartData.user_counts, backgroundColor: ['#0F172A', '#4F46E5', '#10B981'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('adminJobsChart'), {
+    type: 'doughnut',
+    data: {
+      labels: chartData.job_labels,
+      datasets: [{ data: chartData.job_counts, backgroundColor: ['#94A3B8', '#10B981', '#1E293B'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('adminAppsChart'), {
+    type: 'doughnut',
+    data: {
+      labels: chartData.app_labels,
+      datasets: [{ data: chartData.app_counts, backgroundColor: ['#3B82F6', '#F59E0B', '#8B5CF6', '#10B981', '#EF4444'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+{% block title %}Pipeline — {{ job.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">Hiring pipeline: {{ job.title }}</h1>
+    <p class="text-muted small mb-0">{{ company.name }} &middot; Move applicants cleanly from Applied to Hired.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'core:recruiter_job_applicants' job.pk %}" class="btn btn-outline-secondary btn-sm">Table view</a>
+    <a href="{% url 'core:recruiter_job_applicants_csv' job.pk %}" class="btn btn-outline-secondary btn-sm">Export CSV</a>
+  </div>
+</div>
+
+<div class="ht-pipeline-board">
+  {% for col in columns %}
+    <div class="ht-pipeline-col">
+      <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+        <span class="fw-semibold small">{{ col.label }}</span>
+        <span class="ht-badge {{ col.code|status_badge_class }} tabular-nums">{{ col.items|length }}</span>
+      </div>
+
+      {% if col.items %}
+        <div class="d-flex flex-column gap-2">
+          {% for app in col.items %}
+            <div class="card p-3">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                <a href="{% url 'core:recruiter_application_detail' app.pk %}" class="fw-medium text-decoration-none text-dark">
+                  {{ app.candidate.user.display_name }}
+                </a>
+                <a href="{% url 'core:resume_download' app.resume.pk %}" target="_blank" class="text-muted" title="View resume PDF" aria-label="View resume PDF">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                </a>
+              </div>
+              {% if app.candidate.headline %}
+                <div class="small text-muted mb-1">{{ app.candidate.headline|truncatechars:48 }}</div>
+              {% endif %}
+              <div class="small text-muted mb-2 tabular-nums">
+                {{ app.candidate.experience_years }} yrs &middot; {{ app.applied_at|date:"M d" }}
+              </div>
+
+              <div class="d-flex flex-wrap gap-1 pt-2 border-top">
+                <a href="{% url 'core:recruiter_application_detail' app.pk %}" class="btn btn-outline-secondary btn-sm">Details</a>
+                {% if app.status == 'APPLIED' %}
+                  <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="SHORTLISTED">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Shortlist</button>
+                  </form>
+                  <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="REJECTED">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                  </form>
+                {% elif app.status == 'SHORTLISTED' %}
+                  {% if app.scheduled_interviews > 0 %}
+                    <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                      {% csrf_token %}
+                      <input type="hidden" name="status" value="INTERVIEW">
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="btn btn-outline-primary btn-sm">Move to Interview</button>
+                    </form>
+                  {% else %}
+                    <a href="{% url 'core:recruiter_interview_create' app.pk %}" class="btn btn-outline-primary btn-sm">Schedule interview</a>
+                  {% endif %}
+                  <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="REJECTED">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                  </form>
+                {% elif app.status == 'INTERVIEW' %}
+                  <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="HIRED">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-success btn-sm">Mark Hired</button>
+                  </form>
+                  <form method="post" action="{% url 'core:recruiter_application_status' app.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="REJECTED">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center text-muted small py-4">No candidates</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

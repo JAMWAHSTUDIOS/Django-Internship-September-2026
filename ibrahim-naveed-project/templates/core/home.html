@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}HireTrack — Find Jobs &amp; Track Applicants{% endblock %}
+{% block content %}
+<section class="ht-hero p-4 p-lg-5 mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <h1 class="display-6 fw-semibold mb-3">Find your next role or manage every applicant in one place</h1>
+      <p class="text-muted mb-4">HireTrack connects candidates with verified teams and gives recruiters a structured hiring pipeline from application to offer.</p>
+
+      <form method="get" action="{% url 'core:job_list' %}" class="row g-2 mb-4">
+        <div class="col-sm-6">
+          <label for="heroKeyword" class="visually-hidden">Job title, skill, or company</label>
+          <input id="heroKeyword" type="text" name="q" class="form-control" placeholder="Job title, skill, or company">
+        </div>
+        <div class="col-sm-3">
+          <label for="heroLocation" class="visually-hidden">Location</label>
+          <input id="heroLocation" type="text" name="location" class="form-control" placeholder="City or Remote">
+        </div>
+        <div class="col-sm-3 d-grid">
+          <button type="submit" class="btn btn-primary">Search jobs</button>
+        </div>
+      </form>
+
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        {% if not user.is_authenticated %}
+          <a href="{% url 'accounts:signup' %}?role=candidate" class="btn btn-outline-primary">Join as candidate</a>
+          <a href="{% url 'accounts:signup' %}?role=recruiter" class="btn btn-outline-secondary">Hire with HireTrack</a>
+        {% else %}
+          <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">Open my dashboard</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5 text-center">
+      <img src="{% static 'img/hero.svg' %}" alt="HireTrack pipeline board preview" class="img-fluid rounded-3">
+    </div>
+  </div>
+</section>
+
+<section class="row g-3 mb-5">
+  <div class="col-md-4">
+    <div class="card p-4">
+      <div class="text-muted small mb-1">Open roles</div>
+      <div class="ht-stat-value">{{ open_jobs_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4">
+      <div class="text-muted small mb-1">Hiring companies</div>
+      <div class="ht-stat-value">{{ companies_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-4">
+      <div class="text-muted small mb-1">Applications tracked</div>
+      <div class="ht-stat-value">{{ applications_count }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 fw-semibold mb-0">Latest openings</h2>
+    <a href="{% url 'core:job_list' %}" class="btn btn-outline-primary btn-sm">Browse all jobs</a>
+  </div>
+  {% if latest_jobs %}
+    <div class="row g-3">
+      {% for job in latest_jobs %}
+        <div class="col-md-6 col-lg-4">
+          {% include 'partials/_job_card.html' with job=job show_save=False %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% url 'core:job_list' as jobs_url %}
+    {% include 'partials/_empty_state.html' with icon='bi-briefcase' title='No open jobs yet' message='Check back soon or sign up as a recruiter to post your first opening.' cta_url=jobs_url cta_label='Browse jobs' %}
+  {% endif %}
+</section>
+
+<section class="mb-3">
+  <h2 class="h4 fw-semibold mb-3">How HireTrack works</h2>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card p-4 h-100">
+        <div class="text-primary fs-4 mb-2"><i class="bi bi-file-earmark-pdf"></i></div>
+        <h3 class="h6 fw-semibold">1. Build profile &amp; upload PDF</h3>
+        <p class="text-muted small mb-0">Candidates complete their skills profile, upload a PDF resume, and apply in one click.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-4 h-100">
+        <div class="text-primary fs-4 mb-2"><i class="bi bi-kanban"></i></div>
+        <h3 class="h6 fw-semibold">2. Review in a structured pipeline</h3>
+        <p class="text-muted small mb-0">Recruiters filter applicants, write private notes, and advance candidates step by step.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-4 h-100">
+        <div class="text-primary fs-4 mb-2"><i class="bi bi-calendar-check"></i></div>
+        <h3 class="h6 fw-semibold">3. Schedule &amp; confirm interviews</h3>
+        <p class="text-muted small mb-0">Schedule conflict-free interviews and let candidates confirm attendance directly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

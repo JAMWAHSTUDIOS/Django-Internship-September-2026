@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 fw-semibold mb-1">Companies hiring on HireTrack</h1>
+  <p class="text-muted small mb-0">Explore teams and their active openings.</p>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="row g-3">
+    {% for company in page_obj.object_list %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h2 class="h5 fw-semibold mb-0">
+              <a href="{% url 'core:company_detail' company.slug %}" class="text-decoration-none text-dark">{{ company.name }}</a>
+            </h2>
+            {% if company.is_verified %}
+              <span class="ht-badge ht-badge-open"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+            {% endif %}
+          </div>
+          <div class="small text-muted mb-2">{{ company.industry }} &middot; {{ company.location }}</div>
+          <p class="small text-muted mb-3">{{ company.description|truncatewords:24 }}</p>
+          <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+            <span class="small fw-medium tabular-nums">{{ company.open_jobs_count }} open job{{ company.open_jobs_count|pluralize }}</span>
+            <a href="{% url 'core:company_detail' company.slug %}" class="btn btn-outline-primary btn-sm">View profile</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% include 'partials/_pagination.html' with page_obj=page_obj %}
+{% else %}
+  {% include 'partials/_empty_state.html' with icon='bi-building' title='No companies registered yet' message='Recruiters can sign up and create a company profile.' %}
+{% endif %}
+{% endblock %}

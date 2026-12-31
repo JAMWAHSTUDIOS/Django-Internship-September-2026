@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block content %}
+<div class="card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <h1 class="h3 fw-semibold mb-0">{{ company.name }}</h1>
+        {% if company.is_verified %}
+          <span class="ht-badge ht-badge-open"><i class="bi bi-patch-check-fill me-1"></i>Verified</span>
+        {% endif %}
+      </div>
+      <div class="text-muted small mb-3">
+        {{ company.industry }} &middot; {{ company.get_size_display }} &middot; {{ company.location }}
+      </div>
+      <div class="text-body">{{ company.description|linebreaks }}</div>
+    </div>
+    {% if company.website %}
+      <a href="{{ company.website }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Website
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<h2 class="h4 fw-semibold mb-3">Open positions</h2>
+{% if page_obj.object_list %}
+  <div class="row g-3">
+    {% for job in page_obj.object_list %}
+      <div class="col-md-6 col-lg-4">
+        {% include 'partials/_job_card.html' with job=job show_save=False %}
+      </div>
+    {% endfor %}
+  </div>
+  {% include 'partials/_pagination.html' with page_obj=page_obj %}
+{% else %}
+  {% url 'core:job_list' as jobs_url %}
+  {% include 'partials/_empty_state.html' with icon='bi-briefcase' title='No open roles right now' message='This company currently has no active job postings.' cta_url=jobs_url cta_label='Browse other jobs' %}
+{% endif %}
+{% endblock %}

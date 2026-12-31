@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}My Jobs{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">Jobs for {{ company.name }}</h1>
+    <p class="text-muted small mb-0">Publish openings, monitor applicants, and manage hiring pipelines.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <form method="get" class="d-flex gap-2">
+      <label for="jobStatusFilter" class="visually-hidden">Filter by status</label>
+      <select id="jobStatusFilter" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a href="{% url 'core:recruiter_job_create' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>New job
+    </a>
+  </div>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Applicants</th>
+            <th>Deadline</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in page_obj.object_list %}
+            <tr>
+              <td>
+                <a href="{% url 'core:job_detail' job.slug %}" class="fw-medium text-decoration-none text-dark">{{ job.title }}</a>
+                <div class="small text-muted">{{ job.location }} &middot; {{ job.get_work_mode_display }}</div>
+              </td>
+              <td>{% include 'partials/_status_badge.html' with status=job.status label=job.get_status_display %}</td>
+              <td class="tabular-nums">
+                <a href="{% url 'core:recruiter_job_applicants' job.pk %}" class="text-decoration-none fw-medium">{{ job.applicant_count }} applicant{{ job.applicant_count|pluralize }}</a>
+              </td>
+              <td class="small text-muted tabular-nums">{{ job.deadline|date:"M d, Y" }}</td>
+              <td class="text-end">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                  <a href="{% url 'core:recruiter_job_pipeline' job.pk %}" class="btn btn-outline-primary btn-sm">Pipeline</a>
+                  <a href="{% url 'core:recruiter_job_edit' job.pk %}" class="btn btn-outline-secondary btn-sm">Edit</a>
+                  {% if job.status == 'DRAFT' %}
+                    <form method="post" action="{% url 'core:recruiter_job_status' job.pk %}" data-disable-on-submit>
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="publish">
+                      <button type="submit" class="btn btn-outline-success btn-sm">Publish</button>
+                    </form>
+                  {% elif job.status == 'OPEN' %}
+                    <form method="post" action="{% url 'core:recruiter_job_status' job.pk %}" data-disable-on-submit>
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="close">
+                      <button type="submit" class="btn btn-outline-dark btn-sm">Close</button>
+                    </form>
+                  {% elif job.status == 'CLOSED' %}
+                    <form method="post" action="{% url 'core:recruiter_job_status' job.pk %}" data-disable-on-submit>
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="reopen">
+                      <button type="submit" class="btn btn-outline-success btn-sm">Reopen</button>
+                    </form>
+                  {% endif %}
+                  {% if job.applicant_count == 0 %}
+                    <button
+                      type="button"
+                      class="btn btn-outline-danger btn-sm"
+                      data-bs-toggle="modal"
+                      data-bs-target="#htConfirmModal"
+                      data-confirm-action="{% url 'core:recruiter_job_delete' job.pk %}"
+                      data-confirm-title="Delete job"
+                      data-confirm-message="Delete '{{ job.title }}' permanently?"
+                      data-confirm-btn="Delete"
+                    >Delete</button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include 'partials/_pagination.html' with page_obj=page_obj %}
+{% else %}
+  {% url 'core:recruiter_job_create' as new_job_url %}
+  {% include 'partials/_empty_state.html' with icon='bi-briefcase' title='No job listings yet' message='Create your first job post to start receiving candidate applications.' cta_url=new_job_url cta_label='Post a job' %}
+{% endif %}
+{% endblock %}

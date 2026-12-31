@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block title %}Applicant — {{ application.candidate.user.display_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">{{ application.candidate.user.display_name }}</h1>
+    <p class="text-muted small mb-0">
+      Applying for <a href="{% url 'core:recruiter_job_applicants' application.job.pk %}">{{ application.job.title }}</a>
+      &middot; Applied {{ application.applied_at|date:"M d, Y H:i" }}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    {% include 'partials/_status_badge.html' with status=application.status label=application.get_status_display %}
+    <a href="{% url 'core:resume_download' application.resume.pk %}" target="_blank" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+    </a>
+    <a href="{% url 'core:recruiter_job_pipeline' application.job.pk %}" class="btn btn-outline-secondary btn-sm">Pipeline board</a>
+  </div>
+</div>
+
+{% if application.status == 'HIRED' and application.job.status == 'OPEN' %}
+  <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>Candidate marked as Hired. Would you like to close this job listing now?</div>
+    <form method="post" action="{% url 'core:recruiter_job_status' application.job.pk %}" data-disable-on-submit>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="close">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-success btn-sm">Close job</button>
+    </form>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-semibold mb-3">Candidate profile</h2>
+      <div class="row g-2 small mb-3">
+        <div class="col-sm-6"><strong>Email:</strong> {{ application.candidate.user.email }}</div>
+        <div class="col-sm-6"><strong>Phone:</strong> {{ application.candidate.phone|default:application.candidate.user.phone|default:"-" }}</div>
+        <div class="col-sm-6"><strong>Location:</strong> {{ application.candidate.location|default:"-" }}</div>
+        <div class="col-sm-6"><strong>Experience:</strong> {{ application.candidate.experience_years }} years</div>
+        <div class="col-12"><strong>Headline:</strong> {{ application.candidate.headline|default:"-" }}</div>
+        <div class="col-12"><strong>Education:</strong> {{ application.candidate.education|default:"-" }}</div>
+      </div>
+
+      {% if application.candidate.skills_list %}
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for skill in application.candidate.skills_list %}
+            <span class="ht-chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if application.candidate.summary %}
+        <h3 class="h6 fw-semibold mb-1">Summary</h3>
+        <div class="small text-muted mb-3">{{ application.candidate.summary|linebreaks }}</div>
+      {% endif %}
+
+      <h3 class="h6 fw-semibold mb-1">Cover letter</h3>
+      {% if application.cover_letter %}
+        <div class="small text-muted">{{ application.cover_letter|linebreaks }}</div>
+      {% else %}
+        <p class="small text-muted mb-0">No cover letter submitted.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold mb-3">Status history</h2>
+      <div class="ht-timeline">
+        {% for entry in history %}
+          <div class="ht-timeline-item">
+            <div class="fw-medium">
+              {% if entry.from_status %}
+                {{ entry.get_from_status_display }} &rarr; {{ entry.get_to_status_display }}
+              {% else %}
+                {{ entry.get_to_status_display }}
+              {% endif %}
+            </div>
+            <div class="small text-muted tabular-nums">
+              {{ entry.changed_at|date:"M d, Y H:i" }}
+              {% if entry.changed_by %} by {{ entry.changed_by.display_name }}{% endif %}
+            </div>
+            {% if entry.note %}
+              <div class="small mt-1">{{ entry.note }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-semibold mb-3">Pipeline actions</h2>
+      {% if application.status == 'HIRED' or application.status == 'REJECTED' %}
+        <p class="small text-muted mb-0">This application is in terminal status ({{ application.get_status_display }}).</p>
+      {% else %}
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% if application.status == 'APPLIED' %}
+            <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="status" value="SHORTLISTED">
+              <button type="submit" class="btn btn-primary btn-sm">Shortlist candidate</button>
+            </form>
+            <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="status" value="REJECTED">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+            </form>
+          {% elif application.status == 'SHORTLISTED' %}
+            {% if has_scheduled_interview %}
+              <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+                {% csrf_token %}
+                <input type="hidden" name="status" value="INTERVIEW">
+                <button type="submit" class="btn btn-primary btn-sm">Move to Interview</button>
+              </form>
+            {% endif %}
+            <a href="{% url 'core:recruiter_interview_create' application.pk %}" class="btn btn-primary btn-sm">Schedule interview</a>
+            <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="status" value="REJECTED">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+            </form>
+          {% elif application.status == 'INTERVIEW' %}
+            <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="status" value="HIRED">
+              <button type="submit" class="btn btn-success btn-sm">Mark Hired</button>
+            </form>
+            <a href="{% url 'core:recruiter_interview_create' application.pk %}" class="btn btn-outline-primary btn-sm">Add interview slot</a>
+            <form method="post" action="{% url 'core:recruiter_application_status' application.pk %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="status" value="REJECTED">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-semibold mb-0">Interviews</h2>
+        {% if can_schedule_interview %}
+          <a href="{% url 'core:recruiter_interview_create' application.pk %}" class="btn btn-outline-primary btn-sm">New slot</a>
+        {% endif %}
+      </div>
+      {% if interviews %}
+        <div class="d-flex flex-column gap-2">
+          {% for slot in interviews %}
+            <div class="border rounded-3 p-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-medium small tabular-nums">{{ slot.starts_at|date:"M d, Y H:i" }}</span>
+                {% include 'partials/_status_badge.html' with status=slot.status label=slot.get_status_display %}
+              </div>
+              <div class="small text-muted mb-2">{{ slot.get_mode_display }} &middot; {{ slot.duration_minutes }} min</div>
+              {% if slot.status == 'SCHEDULED' %}
+                <div class="d-flex gap-2">
+                  <form method="post" action="{% url 'core:recruiter_interview_complete' slot.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-outline-success btn-sm">Complete</button>
+                  </form>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#htConfirmModal"
+                    data-confirm-action="{% url 'core:recruiter_interview_cancel' slot.pk %}?next={{ request.get_full_path|urlencode }}"
+                    data-confirm-title="Cancel interview"
+                    data-confirm-message="Cancel the scheduled interview on {{ slot.starts_at|date:'M d, Y H:i' }}?"
+                    data-confirm-btn="Cancel interview"
+                  >Cancel</button>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No interviews scheduled yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold mb-3">Private recruiter notes</h2>
+      <form method="post" action="{% url 'core:recruiter_application_notes' application.pk %}" data-disable-on-submit>
+        {% csrf_token %}
+        {% for field in notes_form %}
+          {% include 'partials/_form_field.html' with field=field %}
+        {% endfor %}
+        <button type="submit" class="btn btn-outline-primary btn-sm" data-loading-text="Saving...">Save notes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

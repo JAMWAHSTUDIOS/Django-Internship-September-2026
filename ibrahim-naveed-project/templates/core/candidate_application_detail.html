@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Application — {{ application.job.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">{{ application.job.title }}</h1>
+    <p class="text-muted small mb-0">{{ application.job.company.name }} &middot; Applied {{ application.applied_at|date:"M d, Y H:i" }}</p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    {% include 'partials/_status_badge.html' with status=application.status label=application.get_status_display %}
+    {% if application.status == 'APPLIED' %}
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#htConfirmModal"
+        data-confirm-action="{% url 'core:candidate_application_withdraw' application.pk %}"
+        data-confirm-title="Withdraw application"
+        data-confirm-message="Withdraw your application for {{ application.job.title }}? Your resume will stay in your library."
+        data-confirm-btn="Withdraw"
+      >Withdraw</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-semibold mb-3">Status timeline</h2>
+      <div class="ht-timeline">
+        {% for entry in history %}
+          <div class="ht-timeline-item">
+            <div class="fw-medium">
+              {% if entry.from_status %}
+                {{ entry.get_from_status_display }} &rarr; {{ entry.get_to_status_display }}
+              {% else %}
+                {{ entry.get_to_status_display }}
+              {% endif %}
+            </div>
+            <div class="small text-muted tabular-nums">{{ entry.changed_at|date:"M d, Y H:i" }}</div>
+            {% if entry.note %}
+              <div class="small mt-1">{{ entry.note }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold mb-3">Submitted materials</h2>
+      <p class="small mb-2">
+        <strong>Resume:</strong>
+        <a href="{% url 'core:resume_download' application.resume.pk %}" target="_blank">{{ application.resume.filename }}</a>
+      </p>
+      <p class="small fw-semibold mb-1">Cover letter</p>
+      {% if application.cover_letter %}
+        <div class="small text-muted">{{ application.cover_letter|linebreaks }}</div>
+      {% else %}
+        <p class="small text-muted mb-0">No cover letter submitted.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold mb-3">Interviews</h2>
+      {% if interviews %}
+        <div class="d-flex flex-column gap-3">
+          {% for slot in interviews %}
+            <div class="border rounded-3 p-3">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div class="fw-medium tabular-nums">{{ slot.starts_at|date:"M d, Y H:i" }}</div>
+                {% include 'partials/_status_badge.html' with status=slot.status label=slot.get_status_display %}
+              </div>
+              <div class="small text-muted mb-2">
+                {{ slot.get_mode_display }} &middot; {{ slot.duration_minutes }} min
+              </div>
+              {% if slot.meeting_link %}
+                <div class="small mb-1"><strong>Link:</strong> <a href="{{ slot.meeting_link }}" target="_blank" rel="noopener noreferrer">{{ slot.meeting_link }}</a></div>
+              {% endif %}
+              {% if slot.location %}
+                <div class="small mb-1"><strong>Location:</strong> {{ slot.location }}</div>
+              {% endif %}
+              {% if slot.instructions %}
+                <div class="small text-muted mb-2">{{ slot.instructions|linebreaks }}</div>
+              {% endif %}
+              {% if slot.status == 'SCHEDULED' %}
+                {% if slot.candidate_confirmed %}
+                  <span class="ht-badge ht-badge-hired"><i class="bi bi-check-lg me-1"></i>Attendance confirmed</span>
+                {% else %}
+                  <form method="post" action="{% url 'core:candidate_interview_confirm' slot.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm">Confirm attendance</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No interviews scheduled yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

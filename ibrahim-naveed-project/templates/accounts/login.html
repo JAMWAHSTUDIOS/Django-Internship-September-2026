@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Log In{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6 col-lg-4">
+    <div class="card border-0 shadow-sm p-4">
+      <h1 class="h4 fw-semibold mb-1">Log in to HireTrack</h1>
+      <p class="text-muted small mb-4">Enter your username and password to continue.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate data-disable-on-submit>
+        {% csrf_token %}
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+        {% for field in form %}
+          {% include 'partials/_form_field.html' with field=field %}
+        {% endfor %}
+        <div class="d-flex justify-content-end mb-3">
+          <a href="{% url 'accounts:password_reset' %}" class="small">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2" data-loading-text="Logging in...">
+          Log in
+        </button>
+      </form>
+
+      <div class="text-center mt-3 small text-muted">
+        New to HireTrack? <a href="{% url 'accounts:signup' %}">Create an account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

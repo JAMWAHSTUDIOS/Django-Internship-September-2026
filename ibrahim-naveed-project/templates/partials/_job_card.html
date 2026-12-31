@@ -1,0 +1,46 @@
+<div class="card p-4 h-100 d-flex flex-column">
+  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+    <div>
+      <h2 class="h6 fw-semibold mb-1">
+        <a href="{% url 'core:job_detail' job.slug %}" class="text-decoration-none text-dark">{{ job.title }}</a>
+      </h2>
+      <div class="small text-muted d-flex align-items-center gap-1">
+        <a href="{% url 'core:company_detail' job.company.slug %}" class="text-decoration-none text-muted">{{ job.company.name }}</a>
+        {% if job.company.is_verified %}
+          <i class="bi bi-patch-check-fill text-primary" title="Verified company" aria-label="Verified company"></i>
+        {% endif %}
+      </div>
+    </div>
+    {% if user.is_authenticated and user.is_candidate and show_save %}
+      <form method="post" action="{% url 'core:job_save_toggle' job.slug %}" data-disable-on-submit>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-sm {% if job.id in saved_job_ids %}btn-primary{% else %}btn-outline-secondary{% endif %}" aria-label="{% if job.id in saved_job_ids %}Unsave job{% else %}Save job{% endif %}">
+          <i class="bi {% if job.id in saved_job_ids %}bi-bookmark-fill{% else %}bi-bookmark{% endif %}"></i>
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-3 small text-muted">
+    <span><i class="bi bi-geo-alt me-1"></i>{{ job.location }}</span>
+    <span><i class="bi bi-laptop me-1"></i>{{ job.get_work_mode_display }}</span>
+    <span><i class="bi bi-briefcase me-1"></i>{{ job.get_job_type_display }}</span>
+  </div>
+
+  {% if job.skills_list %}
+    <div class="d-flex flex-wrap gap-1 mb-3">
+      {% for skill in job.skills_list|slice:":3" %}
+        <span class="ht-chip">{{ skill }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+    <div class="small">
+      <div class="fw-medium tabular-nums">{{ job.salary_display }}</div>
+      <div class="text-muted tabular-nums">Due {{ job.deadline|date:"M d, Y" }}</div>
+    </div>
+    <a href="{% url 'core:job_detail' job.slug %}" class="btn btn-outline-primary btn-sm">View details</a>
+  </div>
+</div>

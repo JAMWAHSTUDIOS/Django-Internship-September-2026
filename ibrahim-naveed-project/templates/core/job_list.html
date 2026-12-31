@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+{% block title %}Browse Jobs{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">Open jobs</h1>
+    <p class="text-muted small mb-0 tabular-nums">{{ result_count }} matching position{{ result_count|pluralize }}</p>
+  </div>
+</div>
+
+<form method="get" class="card p-3 p-md-4 mb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label for="filterQ" class="form-label small fw-medium">Keyword</label>
+      <input id="filterQ" type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Title, skill, company">
+    </div>
+    <div class="col-md-3">
+      <label for="filterLocation" class="form-label small fw-medium">Location</label>
+      <input id="filterLocation" type="text" name="location" value="{{ filters.location }}" class="form-control" placeholder="City or Remote">
+    </div>
+    <div class="col-md-2">
+      <label for="filterType" class="form-label small fw-medium">Job type</label>
+      <select id="filterType" name="job_type" class="form-select">
+        <option value="">All types</option>
+        {% for val, label in job_types %}
+          <option value="{{ val }}" {% if filters.job_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="filterMode" class="form-label small fw-medium">Work mode</label>
+      <select id="filterMode" name="work_mode" class="form-select">
+        <option value="">All modes</option>
+        {% for val, label in work_modes %}
+          <option value="{{ val }}" {% if filters.work_mode == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label for="filterExp" class="form-label small fw-medium">Experience level</label>
+      <select id="filterExp" name="experience_level" class="form-select">
+        <option value="">All levels</option>
+        {% for val, label in experience_levels %}
+          <option value="{{ val }}" {% if filters.experience_level == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label for="filterMinSalary" class="form-label small fw-medium">Minimum salary</label>
+      <input id="filterMinSalary" type="number" min="0" name="min_salary" value="{{ filters.min_salary }}" class="form-control" placeholder="e.g. 100000">
+    </div>
+    <div class="col-md-2">
+      <label for="filterPosted" class="form-label small fw-medium">Posted within</label>
+      <select id="filterPosted" name="posted_within" class="form-select">
+        <option value="">Any time</option>
+        <option value="7" {% if filters.posted_within == '7' %}selected{% endif %}>Last 7 days</option>
+        <option value="30" {% if filters.posted_within == '30' %}selected{% endif %}>Last 30 days</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label for="filterSort" class="form-label small fw-medium">Sort by</label>
+      <select id="filterSort" name="sort" class="form-select">
+        <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="deadline" {% if filters.sort == 'deadline' %}selected{% endif %}>Deadline soon</option>
+        <option value="salary" {% if filters.sort == 'salary' %}selected{% endif %}>Salary high to low</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end gap-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+    </div>
+  </div>
+</form>
+
+{% if active_filters %}
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <span class="small text-muted">Active filters:</span>
+    {% for key, label in active_filters %}
+      <span class="ht-chip">{{ label }}</span>
+    {% endfor %}
+    <a href="{% url 'core:job_list' %}" class="btn btn-link btn-sm text-decoration-none">Clear filters</a>
+  </div>
+{% endif %}
+
+{% if page_obj.object_list %}
+  <div class="row g-3">
+    {% for job in page_obj.object_list %}
+      <div class="col-md-6 col-lg-4">
+        {% include 'partials/_job_card.html' with job=job show_save=True %}
+      </div>
+    {% endfor %}
+  </div>
+  {% include 'partials/_pagination.html' with page_obj=page_obj %}
+{% else %}
+  {% url 'core:job_list' as clear_url %}
+  {% include 'partials/_empty_state.html' with icon='bi-search' title='No jobs match your filters' message='Try removing a filter or searching with broader keywords.' cta_url=clear_url cta_label='Clear filters' %}
+{% endif %}
+{% endblock %}

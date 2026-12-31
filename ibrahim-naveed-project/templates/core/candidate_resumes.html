@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}My Resumes{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h1 class="h4 fw-semibold mb-1">Upload PDF resume</h1>
+      <p class="text-muted small mb-3">Stored securely in the database so your resumes remain available across deployments.</p>
+      <form method="post" enctype="multipart/form-data" novalidate data-disable-on-submit>
+        {% csrf_token %}
+        {% for field in form %}
+          {% include 'partials/_form_field.html' with field=field %}
+        {% endfor %}
+        <button type="submit" class="btn btn-primary w-100" data-loading-text="Uploading...">Upload resume</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-4">
+      <h2 class="h5 fw-semibold mb-3">Saved resumes</h2>
+      {% if resumes %}
+        <div class="list-group list-group-flush">
+          {% for resume in resumes %}
+            <div class="list-group-item px-0 py-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+              <div>
+                <div class="fw-medium d-flex align-items-center gap-2">
+                  <i class="bi bi-file-earmark-pdf text-danger"></i>
+                  <span>{{ resume.filename }}</span>
+                  {% if profile.current_resume_id == resume.id %}
+                    <span class="ht-badge ht-badge-open">Current default</span>
+                  {% endif %}
+                </div>
+                <div class="small text-muted tabular-nums">
+                  {{ resume.size_kb }} KB &middot; Uploaded {{ resume.uploaded_at|date:"M d, Y H:i" }}
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'core:resume_download' resume.pk %}" target="_blank" class="btn btn-outline-secondary btn-sm">View PDF</a>
+                {% if profile.current_resume_id != resume.id %}
+                  <form method="post" action="{% url 'core:resume_make_current' resume.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Set default</button>
+                  </form>
+                {% endif %}
+                <button
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  data-bs-toggle="modal"
+                  data-bs-target="#htConfirmModal"
+                  data-confirm-action="{% url 'core:resume_delete' resume.pk %}"
+                  data-confirm-title="Delete resume"
+                  data-confirm-message="Delete {{ resume.filename }}? Resumes attached to applications cannot be deleted."
+                  data-confirm-btn="Delete"
+                >Delete</button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include 'partials/_empty_state.html' with icon='bi-file-earmark-arrow-up' title='No resumes uploaded' message='Upload a PDF resume on the left before applying to jobs.' %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

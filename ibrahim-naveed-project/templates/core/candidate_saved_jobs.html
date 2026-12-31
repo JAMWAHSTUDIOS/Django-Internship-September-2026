@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Saved Jobs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-semibold mb-1">Saved jobs</h1>
+    <p class="text-muted small mb-0">Bookmarked roles you can revisit or apply to anytime.</p>
+  </div>
+  <a href="{% url 'core:job_list' %}" class="btn btn-outline-primary btn-sm">Browse more jobs</a>
+</div>
+
+{% if page_obj.object_list %}
+  <div class="row g-3">
+    {% for saved in page_obj.object_list %}
+      <div class="col-md-6 col-lg-4">
+        <div class="card p-4 h-100 d-flex flex-column">
+          <h2 class="h6 fw-semibold mb-1">
+            <a href="{% url 'core:job_detail' saved.job.slug %}" class="text-decoration-none text-dark">{{ saved.job.title }}</a>
+          </h2>
+          <div class="small text-muted mb-2">{{ saved.job.company.name }} &middot; {{ saved.job.location }}</div>
+          <div class="small text-muted mb-3 tabular-nums">Saved {{ saved.saved_at|date:"M d, Y" }}</div>
+          <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+            <a href="{% url 'core:job_detail' saved.job.slug %}" class="btn btn-outline-primary btn-sm">View job</a>
+            <form method="post" action="{% url 'core:job_save_toggle' saved.job.slug %}" data-disable-on-submit>
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-outline-secondary btn-sm">Remove</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% include 'partials/_pagination.html' with page_obj=page_obj %}
+{% else %}
+  {% url 'core:job_list' as jobs_url %}
+  {% include 'partials/_empty_state.html' with icon='bi-bookmark' title='No saved jobs yet' message='Bookmark jobs while browsing to keep track of roles you want to apply for.' cta_url=jobs_url cta_label='Browse jobs' %}
+{% endif %}
+{% endblock %}

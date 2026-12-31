@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Interviews{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 fw-semibold mb-1">Interviews for {{ company.name }}</h1>
+  <p class="text-muted small mb-0">Upcoming and past candidate interview slots.</p>
+</div>
+
+<h2 class="h5 fw-semibold mb-3">Upcoming interviews</h2>
+{% if upcoming %}
+  <div class="card mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Date &amp; time</th>
+            <th>Candidate</th>
+            <th>Role</th>
+            <th>Mode</th>
+            <th>Confirmed</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for slot in upcoming %}
+            <tr>
+              <td class="small tabular-nums">{{ slot.starts_at|date:"M d, Y H:i" }} ({{ slot.duration_minutes }}m)</td>
+              <td>
+                <a href="{% url 'core:recruiter_application_detail' slot.application_id %}" class="fw-medium text-decoration-none text-dark">{{ slot.application.candidate.user.display_name }}</a>
+              </td>
+              <td class="small text-muted">{{ slot.application.job.title }}</td>
+              <td class="small">{{ slot.get_mode_display }}</td>
+              <td>
+                {% if slot.candidate_confirmed %}
+                  <span class="ht-badge ht-badge-hired">Confirmed</span>
+                {% else %}
+                  <span class="ht-badge ht-badge-draft">Pending</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <form method="post" action="{% url 'core:recruiter_interview_complete' slot.pk %}" data-disable-on-submit>
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-success btn-sm">Complete</button>
+                  </form>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#htConfirmModal"
+                    data-confirm-action="{% url 'core:recruiter_interview_cancel' slot.pk %}"
+                    data-confirm-title="Cancel interview"
+                    data-confirm-message="Cancel the interview with {{ slot.application.candidate.user.display_name }}?"
+                    data-confirm-btn="Cancel interview"
+                  >Cancel</button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="mb-4">
+    {% include 'partials/_empty_state.html' with icon='bi-calendar-event' title='No upcoming interviews' message='Shortlist applicants and schedule interview slots from their application pages.' %}
+  </div>
+{% endif %}
+
+<h2 class="h5 fw-semibold mb-3">Past &amp; cancelled interviews</h2>
+{% if past %}
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Date &amp; time</th>
+            <th>Candidate</th>
+            <th>Role</th>
+            <th>Mode</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for slot in past %}
+            <tr>
+              <td class="small tabular-nums">{{ slot.starts_at|date:"M d, Y H:i" }}</td>
+              <td>
+                <a href="{% url 'core:recruiter_application_detail' slot.application_id %}" class="text-decoration-none text-dark">{{ slot.application.candidate.user.display_name }}</a>
+              </td>
+              <td class="small text-muted">{{ slot.application.job.title }}</td>
+              <td class="small">{{ slot.get_mode_display }}</td>
+              <td>{% include 'partials/_status_badge.html' with status=slot.status label=slot.get_status_display %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <p class="small text-muted">No past interviews recorded yet.</p>
+{% endif %}
+{% endblock %}
